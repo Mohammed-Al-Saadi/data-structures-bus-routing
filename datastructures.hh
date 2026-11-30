@@ -111,84 +111,82 @@ public:
     Datastructures();
     ~Datastructures();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: unordered_map::size() returns the number of stops directly.
     int stop_count();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(S + R)
+    // Short rationale for estimate: All stops and regions are removed from their containers.
     void clear_all();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(S)
+    // Short rationale for estimate: The function goes through all stops and copies their IDs into a vector.
     std::vector<StopID> all_stops();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: unordered_map::find() and emplace() take constant time on average.
     bool add_stop(StopID id, Name const& name, Coord xy);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: The stop is searched using its ID in an unordered_map.
     Name get_stop_name(StopID);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: The stop is searched using its ID in an unordered_map.
     Coord get_stop_coord(StopID id);
 
-    // We recommend you implement the operations below only after implementing the ones above
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(S log S)
+    // Short rationale for estimate: All stop IDs are collected and then sorted by their names.
     std::vector<StopID> stops_alphabetically();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(S log S)
+    // Short rationale for estimate: All stop IDs are collected and sorted by their distance from the origin.
     std::vector<StopID> stops_coord_order();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(S)
+    // Short rationale for estimate: The function checks every stop to find matching names.
     std::vector<StopID> find_stops(Name const& name);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: The stop is found using its ID and its name is updated.
     bool change_stop_name(StopID id, Name const& newname);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: The stop is found using its ID and its coordinates are updated.
     bool change_stop_coord(StopID id, Coord newcoord);
 
-    // We recommend you implement the operations below only after implementing the ones above
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: The region is inserted into an unordered_map using its ID.
     bool add_region(RegionID id, Name const& name);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: The region is searched using its ID in an unordered_map.
     Name get_region_name(RegionID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(R)
+    // Short rationale for estimate: The function goes through all regions and collects their IDs.
     std::vector<RegionID> all_regions();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: The stop and region are searched using unordered_maps. The stop is then added to an unordered_set.
     bool add_stop_to_region(StopID id, RegionID parentid);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: Both regions are searched using an unordered_map, and the subregion is added to an unordered_set.
     bool add_subregion_to_region(RegionID id, RegionID parentid);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(H) average
+    // Short rationale for estimate: The stop's region is found using stop_to_region, and then the function follows the parent regions until there are no more parents.
     std::vector<RegionID> stop_regions(StopID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(N)
+    // Short rationale for estimate: We calculate distances for all stops and partially sort to find the five closest.
     std::vector<StopID> stops_closest_to(StopID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) average
+    // Short rationale for estimate: We use unordered_map to find and remove the stop and its region mapping.
     bool remove_stop(StopID id);
 
     // Estimate of performance:
@@ -245,6 +243,47 @@ private:
     // Add stuff needed for your class implementation here
     // Explain below your rationale for choosing the data structures you use in
     // this class.
+    struct Stop {
+        Name name;
+        Coord coord;
+    };
+    // unordered_map<StopID, Stop> stops:
+    // Stores stops using their IDs as keys. An unordered_map
+    // provides O(1) average search, insertion and removal.
+    // This is useful because many operations search for stops by ID.
+    std::unordered_map<StopID, Stop> stops;
+
+    struct Region{
+        Name name;
+        // unordered_set<StopID> ids:
+        // Stores the stops that belong to a region.
+        // An unordered_set avoids duplicate IDs and provides
+        // O(1) average insertion and search.
+        std::unordered_set<StopID> ids;    
+
+        // Stores the parent region of a region.
+        // This allows us to move upwards in the region hierarchy
+        // without searching through all regions.
+        RegionID parent = NO_REGION;
+
+        // unordered_set<RegionID> subregions:
+        // Stores the direct subregions of a region.
+        // An unordered_set provides efficient insertion and search
+        // and prevents duplicate subregions.
+        std::unordered_set<RegionID> subregions;
+    };
+
+    // unordered_map<RegionID, Region> regions:
+    // Stores regions using their IDs as keys. An unordered_map
+    // provides O(1) average search, insertion and removal.
+    // This makes accessing regions efficient.
+    std::unordered_map<RegionID, Region> regions;
+
+    // unordered_map<StopID, RegionID> stop_to_region:
+    // Stores the region belonging to each stop.
+    // This allows stop_regions() to find the starting region
+    // directly instead of checking every region.
+    std::unordered_map<StopID, RegionID> stop_to_region;
 
 };
 
