@@ -112,81 +112,79 @@ public:
     ~Datastructures();
 
     // Estimate of performance: O(1)
-    // Short rationale for estimate: unordered_map::size() returns the number of stops directly.
+    // Short rationale for estimate: Returns the number of stops directly.
     int stop_count();
 
-    // Estimate of performance: O(S + R)
-    // Short rationale for estimate: All stops and regions are removed from their containers.
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Removes all stops, regions, and routes.
     void clear_all();
 
-    // Estimate of performance: O(S)
-    // Short rationale for estimate: The function goes through all stops and copies their IDs into a vector.
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Goes through all stops and copies their IDs.
     std::vector<StopID> all_stops();
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: unordered_map::find() and emplace() take constant time on average.
+    // Short rationale for estimate: Uses an unordered_map to find and add a stop.
     bool add_stop(StopID id, Name const& name, Coord xy);
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: The stop is searched using its ID in an unordered_map.
+    // Short rationale for estimate: Finds the stop using its ID.
     Name get_stop_name(StopID);
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: The stop is searched using its ID in an unordered_map.
+    // Short rationale for estimate: Finds the stop using its ID.
     Coord get_stop_coord(StopID id);
 
-
-    // Estimate of performance: O(S log S)
-    // Short rationale for estimate: All stop IDs are collected and then sorted by their names.
+    // Estimate of performance: O(n log n)
+    // Short rationale for estimate: Collects all stops and sorts them by name.
     std::vector<StopID> stops_alphabetically();
 
-    // Estimate of performance: O(S log S)
-    // Short rationale for estimate: All stop IDs are collected and sorted by their distance from the origin.
+    // Estimate of performance: O(n log n)
+    // Short rationale for estimate: Collects all stops and sorts them by distance.
     std::vector<StopID> stops_coord_order();
 
-    // Estimate of performance: O(S)
-    // Short rationale for estimate: The function checks every stop to find matching names.
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Checks all stops to find matching names.
     std::vector<StopID> find_stops(Name const& name);
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: The stop is found using its ID and its name is updated.
+    // Short rationale for estimate: Finds the stop and updates its name.
     bool change_stop_name(StopID id, Name const& newname);
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: The stop is found using its ID and its coordinates are updated.
+    // Short rationale for estimate: Finds the stop and updates its coordinates.
     bool change_stop_coord(StopID id, Coord newcoord);
 
-
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: The region is inserted into an unordered_map using its ID.
+    // Short rationale for estimate: Adds a region to an unordered_map.
     bool add_region(RegionID id, Name const& name);
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: The region is searched using its ID in an unordered_map.
+    // Short rationale for estimate: Finds the region using its ID.
     Name get_region_name(RegionID id);
 
-    // Estimate of performance: O(R)
-    // Short rationale for estimate: The function goes through all regions and collects their IDs.
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Goes through all regions and collects their IDs.
     std::vector<RegionID> all_regions();
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: The stop and region are searched using unordered_maps. The stop is then added to an unordered_set.
+    // Short rationale for estimate: Finds the stop and region, then adds the stop.
     bool add_stop_to_region(StopID id, RegionID parentid);
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: Both regions are searched using an unordered_map, and the subregion is added to an unordered_set.
+    // Short rationale for estimate: Finds both regions and adds the subregion.
     bool add_subregion_to_region(RegionID id, RegionID parentid);
 
-    // Estimate of performance: O(H) average
-    // Short rationale for estimate: The stop's region is found using stop_to_region, and then the function follows the parent regions until there are no more parents.
+    // Estimate of performance: O(n) average
+    // Short rationale for estimate: Follows the parent regions until there are no more.
     std::vector<RegionID> stop_regions(StopID id);
 
-    // Estimate of performance: O(N)
-    // Short rationale for estimate: We calculate distances for all stops and partially sort to find the five closest.
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Checks all stops and finds the five closest.
     std::vector<StopID> stops_closest_to(StopID id);
 
     // Estimate of performance: O(1) average
-    // Short rationale for estimate: We use unordered_map to find and remove the stop and its region mapping.
+    // Short rationale for estimate: Finds and removes the stop and its region mapping.
     bool remove_stop(StopID id);
 
     // Estimate of performance: O(n)
@@ -206,37 +204,37 @@ public:
     std::vector<RouteID> all_routes();
 
     // Estimate of performance: O(n²)
-    // Short rationale for estimate: Removes the route connections by searching through the outgoing connections.
+    // Short rationale for estimate: Removes route connections by searching through the outgoing connections.
     bool remove_route(RouteID id);
 
     // Estimate of performance: O(n)
-    // Short rationale for estimate: Finds the connections from a stop and copies them into a vector.
+    // Short rationale for estimate: Finds the connections from a stop and copies them.
     std::vector<std::pair<RouteID, StopID>> routes_from(StopID stopid);
 
     // Estimate of performance: O(n)
-    // Short rationale for estimate: Finds the route and returns a copy of its stops.
+    // Short rationale for estimate: Finds the route and copies its stops.
     std::vector<StopID> route_stops(RouteID id);
 
     // Estimate of performance: O(n)
-    // Short rationale for estimate: Clears all stored routes and connections.
+    // Short rationale for estimate: Clears all routes and connections.
     void clear_routes();
 
     // Estimate of performance: O(n)
     // Short rationale for estimate: Uses BFS to search for a path between two stops.
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_any(StopID fromstop, StopID tostop);
 
-//    // Non-compulsory operations
+    // Non-compulsory operations
 
     // Estimate of performance:
     // Short rationale for estimate:
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_least_stops(StopID fromstop, StopID tostop);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Uses BFS to find a path back to the starting stop.
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_with_cycle(StopID fromstop);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n log n)
+    // Short rationale for estimate: Uses Dijkstra's algorithm to find the shortest-distance journey.
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_shortest_distance(StopID fromstop, StopID tostop);
 
 private:
