@@ -48,6 +48,8 @@ void Datastructures::clear_all()
     stops.clear();
     regions.clear();   
     stop_to_region.clear();
+    routes.clear();
+    outgoing.clear();
 
 }
 
@@ -394,6 +396,17 @@ bool Datastructures::remove_stop(StopID id)
         stop_to_region.erase(it_r);
     }
     stops.erase(it_s);
+
+    std::vector<RouteID> affected;
+    for (auto const& route : routes) {
+        if (std::find(route.second.begin(), route.second.end(), id)
+            != route.second.end()) {
+            affected.push_back(route.first);
+        }
+    }
+    for (RouteID route_id : affected) {
+        remove_route(route_id);
+    }
     return true;
 
 }
@@ -484,7 +497,7 @@ RegionID Datastructures::stops_common_region(StopID id1, StopID id2)
 
 bool Datastructures::add_route(RouteID id, std::vector<StopID> stops)
 {
-    if (routes.find(id) != routes.end()) {
+    if (routes.find(id) != routes.end() || stops.size() < 2) {
         return false;
     }
 
@@ -513,6 +526,7 @@ std::vector<RouteID> Datastructures::all_routes()
         result.push_back(route.first);
     }
 
+    std::sort(result.begin(), result.end());
     return result;
 }
 bool Datastructures::remove_route(RouteID id)
@@ -571,7 +585,7 @@ std::vector<StopID> Datastructures::route_stops(RouteID id)
     auto it = routes.find(id);
 
     if (it == routes.end()) {
-        return {NO_STOP};
+        return {};
     }
 
     return it->second;
@@ -587,7 +601,7 @@ Datastructures::journey_any(StopID fromstop, StopID tostop)
 {
     if (stops.find(fromstop) == stops.end() ||
         stops.find(tostop) == stops.end()) {
-        return {};
+        return {{NO_STOP, NO_ROUTE, NO_DISTANCE}};
     }
 
     if (fromstop == tostop) {
@@ -710,119 +724,93 @@ std::vector<std::tuple<StopID, RouteID, Distance>>
 Datastructures::journey_with_cycle(StopID fromstop)
 {
     if (stops.find(fromstop) == stops.end()) {
-        return {};
+        return {{NO_STOP, NO_ROUTE, NO_DISTANCE}};
     }
-
-    std::queue<StopID> q;
-
+    
     std::unordered_set<StopID> visited;
+    std::unordered_set<StopID> active;
+    std::vector<StopID> stack;
+    std::vector<RouteID> stack_routes;
 
-    std::unordered_map<StopID,
-        std::pair<StopID, RouteID>> previous;
+    auto edge_distance = [&](StopID first, StopID second) {
+        long long dx = static_cast<long long>(stops.at(second).coord.x)
+                     - stops.at(first).coord.x;
+        long long dy = static_cast<long long>(stops.at(second).coord.y)
+                     - stops.at(first).coord.y;
+        return static_cast<Distance>(
+            std::sqrt(static_cast<double>(dx * dx + dy * dy)));
+    };
 
-    q.push(fromstop);
-    visited.insert(fromstop);
+    std::function<std::vector<std::tuple<StopID, RouteID, Distance>>(StopID)>
+        dfs = [&](StopID current) {
+            visited.insert(current);
+            active.insert(current);
+            stack.push_back(current);
 
-    RouteID last_route = NO_ROUTE;
-    bool found = false;
+            auto it = outgoing.find(current);
+            if (it != outgoing.end()) {
+                for (auto const& connection : it->second) {
+                    RouteID route = connection.first;
+                    StopID next = connection.second;
 
-    while (!q.empty() && !found) {
+                    if (active.find(next) != active.end()) {
+                        auto target = std::find(stack.begin(), stack.end(), next);
+                        if (target == stack.end()) {
+                            continue;
+                        }
 
-        StopID current = q.front();
-        q.pop();
+                        std::size_t cycle_begin =
+                            static_cast<std::size_t>(target - stack.begin());
+                        std::vector<std::tuple<StopID, RouteID, Distance>> result;
+                        Distance total = 0;
+                        RouteID first_route =
+                            stack_routes.empty() ? route : stack_routes.front();
+                        result.emplace_back(stack.front(), first_route, total);
 
-        auto it = outgoing.find(current);
+                        for (std::size_t i = 1; i <= cycle_begin; ++i) {
+                            total += edge_distance(stack[i - 1], stack[i]);
+                            RouteID route_for_next =
+                                i < stack_routes.size() ? stack_routes[i] : route;
+                            result.emplace_back(stack[i], route_for_next, total);
+                        }
 
-        if (it == outgoing.end()) {
-            continue;
-        }
+                        for (std::size_t i = cycle_begin + 1; i < stack.size(); ++i) {
+                            total += edge_distance(stack[i - 1], stack[i]);
+                            RouteID route_for_next = i + 1 < stack.size()
+                                ? stack_routes[i]
+                                : route;
+                            result.emplace_back(stack[i], route_for_next, total);
+                        }
 
-        for (auto const& connection : it->second) {
+                        total += edge_distance(current, next);
+                        result.emplace_back(next, NO_ROUTE, total);
+                        return result;
+                    }
 
-            RouteID route = connection.first;
-            StopID next = connection.second;
-
-            if (next == fromstop) {
-                previous[fromstop] = {current, route};
-                last_route = route;
-                found = true;
-                break;
+                    if (visited.find(next) == visited.end()) {
+                        stack_routes.push_back(route);
+                        auto result = dfs(next);
+                        if (!result.empty()) {
+                            return result;
+                        }
+                        stack_routes.pop_back();
+                    }
+                }
             }
 
-            if (visited.find(next) != visited.end()) {
-                continue;
-            }
+            active.erase(current);
+            stack.pop_back();
+            return std::vector<std::tuple<StopID, RouteID, Distance>>{};
+        };
 
-            visited.insert(next);
-            previous[next] = {current, route};
-
-            q.push(next);
-        }
-    }
-
-    if (!found) {
-        return {};
-    }
-
-    std::vector<StopID> path;
-    std::vector<RouteID> used_routes;
-
-    StopID current = previous.at(fromstop).first;
-
-    while (current != fromstop) {
-
-        path.push_back(current);
-
-        auto prev = previous.at(current);
-
-        used_routes.push_back(prev.second);
-
-        current = prev.first;
-    }
-
-    path.push_back(fromstop);
-
-    std::reverse(path.begin(), path.end());
-    std::reverse(used_routes.begin(), used_routes.end());
-
-    used_routes.push_back(last_route);
-    path.push_back(fromstop);
-
-    std::vector<std::tuple<StopID, RouteID, Distance>> result;
-
-    Distance total = 0;
-
-    for (std::size_t i = 0; i + 1 < path.size(); ++i) {
-
-        Coord a = stops.at(path[i]).coord;
-        Coord b = stops.at(path[i + 1]).coord;
-
-        Distance distance = static_cast<Distance>(
-            std::sqrt(
-                std::pow(static_cast<double>(b.x) - a.x, 2) +
-                std::pow(static_cast<double>(b.y) - a.y, 2)
-            )
-        );
-
-        result.push_back({
-            path[i],
-            used_routes[i],
-            total
-        });
-
-        total += distance;
-    }
-
-    result.push_back({fromstop, NO_ROUTE, total});
-
-    return result;
+    return dfs(fromstop);
 }
 std::vector<std::tuple<StopID, RouteID, Distance>>
 Datastructures::journey_shortest_distance(StopID fromstop, StopID tostop)
 {
     if (stops.find(fromstop) == stops.end() ||
         stops.find(tostop) == stops.end()) {
-        return {};
+        return {{NO_STOP, NO_ROUTE, NO_DISTANCE}};
     }
 
     if (fromstop == tostop) {
