@@ -189,40 +189,40 @@ public:
     // Short rationale for estimate: We use unordered_map to find and remove the stop and its region mapping.
     bool remove_stop(StopID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Visits the region and its subregions and checks their stops.
     std::pair<Coord, Coord> region_bounding_box(RegionID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n²)
+    // Short rationale for estimate: Gets the regions of both stops and searches for a common region.
     RegionID stops_common_region(StopID id1, StopID id2);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Checks all stops in the route and stores their connections.
     bool add_route(RouteID id, std::vector<StopID> stops);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Goes through all routes and collects their IDs.
     std::vector<RouteID> all_routes();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n²)
+    // Short rationale for estimate: Removes the route connections by searching through the outgoing connections.
     bool remove_route(RouteID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Finds the connections from a stop and copies them into a vector.
     std::vector<std::pair<RouteID, StopID>> routes_from(StopID stopid);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Finds the route and returns a copy of its stops.
     std::vector<StopID> route_stops(RouteID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Clears all stored routes and connections.
     void clear_routes();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Uses BFS to search for a path between two stops.
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_any(StopID fromstop, StopID tostop);
 
 //    // Non-compulsory operations
@@ -284,6 +284,13 @@ private:
     // This allows stop_regions() to find the starting region
     // directly instead of checking every region.
     std::unordered_map<StopID, RegionID> stop_to_region;
+
+    // Stores each route and its ordered stops.
+    std::unordered_map<RouteID, std::vector<StopID>> routes;
+
+    // Stores the next stops reachable from each stop.
+    // Each pair contains the route ID and the next stop ID.
+    std::unordered_map<StopID, std::vector<std::pair<RouteID, StopID>>> outgoing;
 
 };
 
