@@ -355,7 +355,7 @@ std::vector<StopID> Datastructures::stops_closest_to(StopID id)
             return a.second < b.second;
         }
     );
-    for (int i = 0; i < 5 && i < distances.size(); ++i) {
+    for (std::size_t i = 0; i < 5 && i < distances.size(); ++i) {
             results.push_back(distances[i].first);
         }
     return results;
@@ -700,6 +700,12 @@ Datastructures::journey_any(StopID fromstop, StopID tostop)
     return result;
 }
 
+
+std::vector<std::tuple<StopID, RouteID, Distance>>
+Datastructures::journey_least_stops(StopID fromstop, StopID tostop)
+{
+    return journey_any(fromstop, tostop);
+}
 std::vector<std::tuple<StopID, RouteID, Distance>>
 Datastructures::journey_with_cycle(StopID fromstop)
 {
