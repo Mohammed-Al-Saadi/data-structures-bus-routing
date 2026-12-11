@@ -40,6 +40,28 @@ The implementation uses C++ Standard Library data structures and algorithms, inc
 
 Special attention is given to choosing suitable data structures, reducing unnecessary operations, and evaluating time complexity using Big-O notation.
 
+## Project Files and Code Changes
+
+The main files where students are allowed to write and modify their own project code are:
+
+- **`datastructures.hh`** – Contains the `Datastructures` class declaration. Students can add their own private member variables and helper functions, but must keep the provided public interface unchanged.
+- **`datastructures.cc`** – Contains the implementation of the class operations and algorithms.
+
+The course-provided files must not be modified. These include:
+
+- `course_code/mainprogram.hh`
+- `course_code/mainprogram.cc`
+- `course_code/mainwindow.hh`
+- `course_code/mainwindow.cc`
+- `course_code/mainwindow.ui`
+- The provided test files.
+
+### Code Availability
+
+This GitHub repository contains my implementation of the project. Some supporting code is provided separately by Tampere University as part of the course and is not included in this repository.
+
+Therefore, the repository does not contain the complete original course project. The missing course-provided files are needed to build and run the complete application.
+
 ## Technologies
 
 - **Language:** C++20
@@ -70,4 +92,3 @@ g++ -pedantic -Wall -std=c++20 -I. course_code/*.cc datastructures.cc -o bus-rou
 
 Tampere University  
 Autumn 2026
-
